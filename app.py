@@ -2,6 +2,18 @@ from flask import Flask, render_template, request, redirect, url_for
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import text
 import sqlite3
+# +++
+import bcrypt
+from dotenv import load_dotenv
+import os
+from flask import session
+from functools import wraps
+
+load_dotenv()
+
+MASTER_NAME = os.getenv('MASTER_NAME')
+MASTER_PASS = os.getenv('MASTER_PASSWORD').encode('utf-8')
+# ================================================================================================
 
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///students.db'
@@ -17,13 +29,60 @@ class Student(db.Model):
     def __repr__(self):
         return f'<Student {self.name}>'
 
+# +++
+def check_password(password: str, hashed: bytes) -> bool:
+    return bcrypt.checkpw(password.encode("utf-8"), hashed)
+# ================================================================================================
+
+# ---
+# @app.route('/')
+# def index():
+#     # RAW Query
+#     students = db.session.execute(text('SELECT * FROM student')).fetchall()
+#     return render_template('index.html', students=students)
+# ================================================================================================
+# +++
+app.secret_key = os.getenv('APP_KEY')
+
+def login_required(view_func):
+    @wraps(view_func)
+    def wrapper(*args, **kwargs):
+        if not session.get("username"):
+            return redirect(url_for("login_page"))
+        return view_func(*args, **kwargs)
+    return wrapper
+
 @app.route('/')
 def index():
-    # RAW Query
-    students = db.session.execute(text('SELECT * FROM student')).fetchall()
-    return render_template('index.html', students=students)
+    if "username" in session:
+        if session['username'] == MASTER_NAME:
+            students = db.session.execute(text('SELECT * FROM student')).fetchall()
+            return render_template('index.html', students=students, username=session['username'])
+    return redirect(url_for('login_page'))
+
+@app.route('/login')
+def login_page():
+    return render_template('login.html')
+
+@app.route('/verify-user', methods=['POST'])
+def verify_user():
+    username = request.form['username']
+    password = request.form['password']
+    if (username == MASTER_NAME) & check_password(password, MASTER_PASS):
+        session['username'] = username
+        return redirect(url_for('index'))
+    return redirect(url_for('login_page'))
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('index'))
+# ================================================================================================
 
 @app.route('/add', methods=['POST'])
+# +++
+@login_required
+# ================================================================================================
 def add_student():
     name = request.form['name']
     age = request.form['age']
@@ -47,6 +106,9 @@ def add_student():
 
 
 @app.route('/delete/<string:id>') 
+# +++
+@login_required
+# ================================================================================================
 def delete_student(id):
     # RAW Query
     db.session.execute(text(f"DELETE FROM student WHERE id={id}"))
@@ -55,6 +117,9 @@ def delete_student(id):
 
 
 @app.route('/edit/<int:id>', methods=['GET', 'POST'])
+# +++
+@login_required
+# ================================================================================================
 def edit_student(id):
     if request.method == 'POST':
         name = request.form['name']

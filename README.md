@@ -29,15 +29,32 @@ Ikuti langkah-langkah di bawah ini untuk menginstal dan menjalankan proyek ini s
    python3 -m venv .venv
    ```
 
-3. **Aktifkan virtual environment**:
+3. **Aktifkan virtual environment (Windows)**:
    ```bash
-   source .venv/bin/activate
+   . ./.venv/Scripts/activate
    ```
 
 4. **Instal dependensi**:
    ```bash
    pip install flask flask_sqlalchemy
    ```
+   ```bash
+   pip install python-dotenv
+   ```
+   ```bash
+   pip install bcrypt
+   ```
+
+5. **Buat password dan kunci aplikasi**:
+   ```bash
+   python generate_hash_pass.py
+   ```
+   ```bash
+   python generate_random_key.py
+   ```
+
+6. **Atur environment variable**:
+   Copy '.env.example' file dengan nama ".env", lalu atur nilai variabel didalamnya.
 
 5. **Jalankan aplikasi**:
    ```bash

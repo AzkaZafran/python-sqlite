@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 import os
 from flask import session
 from functools import wraps
+import re
 
 load_dotenv()
 
@@ -86,8 +87,18 @@ def logout():
 def add_student():
     name = request.form['name']
     age = request.form['age']
-    grade = request.form['grade']
+    grade = request.form['grade'].upper()
     
+# +++
+    regex = r"[a-zA-Z0-9_\s]+"
+    if len(name) > 50 or not re.fullmatch(regex, name):
+        return redirect(url_for("index"))
+    regex = r"[0-9]+"
+    if not re.fullmatch(regex, age):
+        return redirect(url_for("index"))
+    if len(grade) > 1:
+        return redirect(url_for("index"))
+# ================================================================================================
 
     connection = sqlite3.connect('instance/students.db')
     cursor = connection.cursor()
@@ -98,8 +109,14 @@ def add_student():
     #     {'name': name, 'age': age, 'grade': grade}
     # )
     # db.session.commit()
-    query = f"INSERT INTO student (name, age, grade) VALUES ('{name}', {age}, '{grade}')"
-    cursor.execute(query)
+# ---
+    # query = f"INSERT INTO student (name, age, grade) VALUES ('{name}', {age}, '{grade}')"
+    # cursor.execute(query)
+# ================================================================================================
+# +++
+    query = "INSERT INTO student (name, age, grade) VALUES (?, ?, ?)"
+    cursor.execute(query, (name, age, grade))
+# ================================================================================================
     connection.commit()
     connection.close()
     return redirect(url_for('index'))
@@ -125,14 +142,40 @@ def edit_student(id):
         name = request.form['name']
         age = request.form['age']
         grade = request.form['grade']
-        
+# +++
+        regex = r"[a-zA-Z0-9_\s]+"
+        if len(name) > 50 or not re.fullmatch(regex, name):
+            return redirect(url_for("index"))
+        regex = r"[0-9]+"
+        if not re.fullmatch(regex, age):
+            return redirect(url_for("index"))
+        if len(grade) > 1:
+            return redirect(url_for("index"))
+# ================================================================================================
         # RAW Query
-        db.session.execute(text(f"UPDATE student SET name='{name}', age={age}, grade='{grade}' WHERE id={id}"))
+# ---
+        # db.session.execute(text(f"UPDATE student SET name='{name}', age={age}, grade='{grade}' WHERE id={id}"))
+# ================================================================================================
+# +++
+        query = text("UPDATE student SET name=:name, age=:age, grade=:grade WHERE id=:id")
+        db.session.execute(query, {
+            "name": name,
+            "age": age,
+            "grade": grade,
+            "id": id
+        })
+# ================================================================================================
         db.session.commit()
         return redirect(url_for('index'))
     else:
         # RAW Query
-        student = db.session.execute(text(f"SELECT * FROM student WHERE id={id}")).fetchone()
+# ---
+        # student = db.session.execute(text(f"SELECT * FROM student WHERE id={id}")).fetchone()
+# ================================================================================================
+# +++
+        query = text("SELECT * FROM student WHERE id=:id")
+        student = db.session.execute(query, {"id": id}).fetchone()
+# ================================================================================================
         return render_template('edit.html', student=student)
 
 # if __name__ == '__main__':

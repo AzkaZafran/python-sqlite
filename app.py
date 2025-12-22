@@ -9,6 +9,7 @@ import os
 from flask import session
 from functools import wraps
 import re
+from flask_wtf.csrf import CSRFProtect
 
 load_dotenv()
 
@@ -21,6 +22,10 @@ app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///students.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy(app)
 
+# +++
+app.secret_key = os.getenv('APP_KEY')
+csrf = CSRFProtect(app)
+# ================================================================================================
 class Student(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
@@ -43,8 +48,6 @@ def check_password(password: str, hashed: bytes) -> bool:
 #     return render_template('index.html', students=students)
 # ================================================================================================
 # +++
-app.secret_key = os.getenv('APP_KEY')
-
 def login_required(view_func):
     @wraps(view_func)
     def wrapper(*args, **kwargs):

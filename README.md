@@ -44,6 +44,9 @@ Ikuti langkah-langkah di bawah ini untuk menginstal dan menjalankan proyek ini s
    ```bash
    pip install bcrypt
    ```
+   ```bash
+   pip install Flask-WTF
+   ```
 
 5. **Buat password dan kunci aplikasi**:
    ```bash
